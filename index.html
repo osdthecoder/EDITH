@@ -115,7 +115,7 @@ h1,h2,.card h3,.brand .n,.logo b{font-family:var(--hf)}
 <script src="lib/jszip.min.js"></script>
 <div class="app"><nav id="nav" aria-label="Main"></nav><main id="main" tabindex="-1"></main></div>
 <script>
-const VERSION="0.9.4";const MAXMB=100;
+const VERSION="0.9.5";const MAXMB=100;
 const SVG='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1C1C25" stroke="#30303B"/><path d="M10 8h5v18h-5z M10 8h15v4.500H10z M10 21.500h15V26H10z" fill="#9B5CFF"/><path d="M15 15.250h10v4.500H15z" fill="#7040CC"/></svg>';
 const PA=["application/pdf"],IA=["image/jpeg","image/png","image/webp","image/bmp","image/gif"];
 const $=s=>document.querySelector(s);
@@ -145,7 +145,7 @@ const out=(blob,name)=>({blob,name});
 const imgEach=(suffix,mk)=>async(fs,o,x)=>{const r=[];for(let i=0;i<fs.length;i++){if(x.stop())break;const p=mk(fs[i],o);r.push(out(await raster(fs[i],p),base(fs[i].name)+"-"+suffix+"."+EXT[p.type]));x.step(i+1,fs.length)}return r};
 const F=(k,l,t,v,o)=>({k,l,t,v,o});
 const RGB={Black:[0,0,0],Red:[.85,.1,.1],Blue:[.1,.2,.8],Green:[.1,.55,.2]},col=n=>PDFLib.rgb(...(RGB[n]||RGB.Black));
-function jsNeed(){if(!window.pdfjsLib)throw new Error("PDF renderer failed to load. Check your connection and reload.");pdfjsLib.GlobalWorkerOptions.workerSrc="pdf.worker.min.js"}
+function jsNeed(){if(!window.pdfjsLib)throw new Error("PDF renderer failed to load. Check your connection and reload.");pdfjsLib.GlobalWorkerOptions.workerSrc="lib/pdf.worker.min.js"}
 async function jsDoc(f){jsNeed();try{return await pdfjsLib.getDocument({data:await bytes(f)}).promise}catch(e){throw new Error("“"+f.name+"” is damaged or password-protected.")}}
 async function rpage(pg,sc){const vp=pg.getViewport({scale:sc}),c=cv(Math.round(vp.width),Math.round(vp.height)),g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;return{c}}
 async function squeeze(f,sc,q,x){need();const j=await jsDoc(f),d=await PDFLib.PDFDocument.create(),n=j.numPages;for(let i=1;i<=n;i++){if(x.stop())throw new Error("Cancelled.");const pg=await j.getPage(i),v=pg.getViewport({scale:1}),{c}=await rpage(pg,sc),im=await d.embedJpg(await bytesOf(await blobOf(c,"image/jpeg",q)));c.width=0;d.addPage([v.width,v.height]).drawImage(im,{x:0,y:0,width:v.width,height:v.height});x.step(i,n)}return pdfBlob(d)}
@@ -248,7 +248,7 @@ try{await new Promise(r=>setTimeout(r,30));const r=await t.run(files,opts,x);if(
 catch(e){err=friendly(e);if(/memory|allocation/i.test(err))err="Not enough memory for this file. Try a smaller one."}
 busy=false;render()}
 function bind(){
-const sz=$("#sz");if(sz){const set=l=>{smart=[...l].filter(f=>f.size>0&&f.size<=MAXMB*1048576);render()};$("#sp").onclick=()=>$("#sf").click();$("#sf").onchange=e=>set(e.target.files);sz.ondragover=e=>e.preventDefault();sz.ondrop=e=>{e.preventDefault();set(e.dataTransfer.files)}}
+const sz=$("#sz");if(sz){const set=l=>{smart=[...l].filter(f=>f.size>0&&f.size<=MAXMB*1048576);render()};$("#sp").onclick=()=>$("#sf").click();$("#sf").onchange=e=>set([...e.target.files].map(fixType));sz.ondragover=e=>e.preventDefault();sz.ondrop=e=>{e.preventDefault();set([...e.dataTransfer.files].map(fixType))}}
 document.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>go("all",b.dataset.sm,smart));
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>go(b.dataset.v));bindCards();
 const qi=$("#q");if(qi)qi.oninput=e=>{q=e.target.value;if(view==="home"){const p=e.target.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(p,p)}else{$("#res").innerHTML=grid(match().filter(t=>view==="all"||t.c===view));bindCards()}};
@@ -256,7 +256,7 @@ if($("#bk"))$("#bk").onclick=()=>go(view);
 const hq_=$("#hq");if(hq_){hq_.oninput=e=>{hq=e.target.value;const p=e.target.selectionStart;render();const n=$("#hq");n.focus();n.setSelectionRange(p,p)};$("#hs").onchange=e=>{hs=e.target.value;render()};if($("#ch"))$("#ch").onclick=()=>{if(confirm("Clear all file history?")){lset("history",[]);render()}}}
 document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{lset("history",ls("history",[]).filter(x=>String(x.t)!==b.dataset.rm));render()});
 const dz=$("#dz");if(dz){const t=TOOLS.find(x=>x.id===tool);
-const take=list=>{err="";res=null;const ok=[];for(const f of list){const pdf=t.c==="pdf",good=!t.a||t.a.includes(f.type)||(pdf&&/\.pdf$/i.test(f.name)&&!f.type)||(t.id==="docx2pdf"&&/\.docx$/i.test(f.name));if(!good){err="“"+f.name+"” isn’t a supported "+(pdf?"PDF":"image")+" file.";continue}if(!f.size){err="“"+f.name+"” is empty.";continue}if(f.size>MAXMB*1048576){err="“"+f.name+"” is over "+MAXMB+" MB.";continue}ok.push(f)}files=t.m?files.concat(ok):ok.slice(0,1);render()};
+const take=list=>{err="";res=null;const ok=[];for(let f of list){f=fixType(f);const pdf=t.c==="pdf",good=!t.a||t.a.includes(f.type)||(pdf&&/\.pdf$/i.test(f.name)&&!f.type)||(t.id==="docx2pdf"&&/\.docx$/i.test(f.name));if(!good){err="“"+f.name+"” isn’t a supported "+(pdf?"PDF":"image")+" file.";continue}if(!f.size){err="“"+f.name+"” is empty.";continue}if(f.size>MAXMB*1048576){err="“"+f.name+"” is over "+MAXMB+" MB.";continue}ok.push(f)}files=t.m?files.concat(ok):ok.slice(0,1);render()};
 $("#pick").onclick=()=>$("#fi").click();$("#fi").onchange=e=>take([...e.target.files]);
 dz.ondragover=e=>{e.preventDefault();dz.classList.add("over")};dz.ondragleave=()=>dz.classList.remove("over");dz.ondrop=e=>{e.preventDefault();take([...e.dataTransfer.files])};
 document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{files.splice(+b.dataset.del,1);render()});
@@ -284,12 +284,13 @@ const _bd=bind;bind=function(){_bd();if(tool==="pages")pmBind()};
 const _rn=render;render=function(){_rn();applyIcons()};
 function pmInfo(){const e=$("#pmi");if(e)e.textContent=(PM.f?PM.f.name+" · ":"")+PM.pages.length+" pages · "+PM.pages.filter(p=>p.sel).length+" selected"}
 async function pmLoad(f){PM.busy=true;PM.msg="Reading PDF…";PM.res=null;render();
-try{if(!window.pdfjsLib)throw new Error("PDF renderer failed to load.");pdfjsLib.GlobalWorkerOptions.workerSrc="pdf.worker.min.js";
+try{if(!window.pdfjsLib)throw new Error("PDF renderer failed to load.");pdfjsLib.GlobalWorkerOptions.workerSrc="lib/pdf.worker.min.js";
 const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
 if(doc.numPages>300)throw new Error("This PDF has "+doc.numPages+" pages. The visual manager handles up to 300. Use Split or Extract first.");
-PM.f=f;PM.pages=[...Array(doc.numPages).keys()].map(i=>({idx:i,rot:0,sel:false,th:""}));PM.busy=false;PM.msg="";render();
-for(let i=0;i<doc.numPages;i++){if(PM.f!==f)break;const pg=await doc.getPage(i+1),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:170/v.width}),c=document.createElement("canvas");c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;
-const p=PM.pages.find(q=>q.idx===i);if(p){p.th=c.toDataURL("image/jpeg",.6);const im=document.querySelector('.pmt[data-ix="'+i+'"] img');if(im){im.src=p.th;im.hidden=false}}c.width=0}
+PM.thErr="";PM.f=f;PM.pages=[...Array(doc.numPages).keys()].map(i=>({idx:i,rot:0,sel:false,th:""}));PM.busy=false;PM.msg="";render();
+for(let i=0;i<doc.numPages;i++){if(PM.f!==f)break;try{const pg=await doc.getPage(i+1),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:170/v.width}),c=document.createElement("canvas");c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;
+const p=PM.pages.find(q=>q.idx===i);if(p){p.th=c.toDataURL("image/jpeg",.6);const im=document.querySelector('.pmt[data-ix="'+i+'"] img');if(im){im.src=p.th;im.hidden=false}}c.width=0}catch(er){PM.thErr=PM.thErr||(er&&er.message)||"unknown error"}}
+if(PM.thErr&&PM.f===f){PM.msg="Some page previews failed: "+PM.thErr;render()}
 doc.destroy&&doc.destroy()}catch(e){PM.busy=false;PM.f=null;PM.pages=[];PM.msg=/password|encrypt/i.test(e.message||"")?"This PDF is password-protected.":(e.message||"Could not read this PDF. It may be damaged.");render()}}
 async function pmApply(){PM.busy=true;PM.msg="Building PDF…";render();
 try{if(!PM.pages.length)throw new Error("No pages left. Cancel, or keep at least one page.");const src=await PDFLib.PDFDocument.load(new Uint8Array(await PM.f.arrayBuffer())),d=await PDFLib.PDFDocument.create(),cps=await d.copyPages(src,PM.pages.map(p=>p.idx));
@@ -489,5 +490,10 @@ render();
 if(window.AndroidBridge){save=async function(name,blob){const B=AndroidBridge;try{const id=B.begin(name,blob.type||"application/octet-stream");if(id<0)throw 0;const u=new Uint8Array(await blob.arrayBuffer());
 for(let i=0;i<u.length;i+=393216){const c=u.subarray(i,i+393216);let s="";for(let k=0;k<c.length;k+=8192)s+=String.fromCharCode.apply(null,c.subarray(k,k+8192));if(!B.chunk(id,btoa(s))){B.abort(id);throw 0}}
 if(!B.finish(id))throw 0;if(window.toast)toast("gen.exportOk")}catch(e){if(window.toast)toast("gen.exportFail");else alert("Couldn’t save the file to Downloads. Check your storage space and try again.")}}}
+</script>
+<script>
+function fixType(f){if(f.type&&f.type!=="application/octet-stream")return f;const m={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",bmp:"image/bmp",gif:"image/gif",txt:"text/plain",docx:DOCX}[(f.name.split(".").pop()||"").toLowerCase()];return m?new File([f],f.name,{type:m}):f}
+(function(){let n=0;const show=m=>{if(n++>3)return;const d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="position:fixed;left:10px;right:10px;bottom:90px;z-index:60;background:#2a1216;border:1px solid #FF5555;color:#fff;border-radius:12px;padding:10px 12px;font:12px/1.4 Inter,system-ui,sans-serif";d.textContent="EDITH debug: "+m;d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),15000)};
+addEventListener("error",e=>show(e.message||"script error"));addEventListener("unhandledrejection",e=>show((e.reason&&e.reason.message)||String(e.reason)))})();
 </script>
 </body></html>
