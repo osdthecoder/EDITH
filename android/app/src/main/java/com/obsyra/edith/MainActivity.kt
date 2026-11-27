@@ -8,7 +8,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Base64
+import android.webkit.MimeTypeMap
+import android.widget.Toast
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -21,6 +24,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.WebViewAssetLoader
+import java.io.File
 import java.io.OutputStream
 
 /** Serves the bundled web app from assets/www with correct MIME types. */
@@ -56,9 +60,55 @@ class MainActivity : AppCompatActivity() {
     private val uris = HashMap<Int, Uri>()
     private var nextId = 1
 
+    private var pickCount = 0
+
+    /** Copies a picked file (e.g. from Google Photos) into app cache so the web page can always read it. */
+    private fun copyToCache(u: Uri, dir: File): Uri {
+        var name = "file"
+        contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val v = c.getString(0)
+                if (!v.isNullOrBlank()) name = v
+            }
+        }
+        name = name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        if (!name.contains('.')) {
+            val ext = contentResolver.getType(u)?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+            if (ext != null) name = "$name.$ext"
+        }
+        dir.mkdirs()
+        val f = File(dir, name)
+        contentResolver.openInputStream(u)!!.use { input -> f.outputStream().use { out -> input.copyTo(out) } }
+        return Uri.fromFile(f)
+    }
+
     private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        pending?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
+        val cb = pending
         pending = null
+        if (cb == null) return@registerForActivityResult
+        val uris = WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)
+        if (uris == null || uris.isEmpty()) {
+            cb.onReceiveValue(null)
+            return@registerForActivityResult
+        }
+        val n = ++pickCount
+        Thread {
+            val result = ArrayList<Uri>()
+            var failed = 0
+            uris.forEachIndexed { i, u ->
+                try {
+                    result.add(copyToCache(u, File(cacheDir, "picks/$n/$i")))
+                } catch (e: Exception) {
+                    failed++
+                }
+            }
+            runOnUiThread {
+                if (failed > 0) {
+                    Toast.makeText(this, "Couldn't read $failed file(s) from the picker.", Toast.LENGTH_LONG).show()
+                }
+                cb.onReceiveValue(if (result.isEmpty()) null else result.toTypedArray())
+            }
+        }.start()
     }
 
     inner class Bridge {
@@ -113,6 +163,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        File(cacheDir, "picks").deleteRecursively()
         web = WebView(this)
         setContentView(web)
         val loader = WebViewAssetLoader.Builder().addPathHandler("/", AssetHandler(this)).build()
