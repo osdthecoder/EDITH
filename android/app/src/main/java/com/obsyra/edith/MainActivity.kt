@@ -115,7 +115,6 @@ class MainActivity : AppCompatActivity() {
         pending = null
         if (cb == null) return@registerForActivityResult
         val uris = if (r.resultCode == Activity.RESULT_OK) urisOf(r.data) else emptyList()
-        Toast.makeText(this, "Picker: code ${r.resultCode}, data ${r.data != null}, ${uris.size} file(s)", Toast.LENGTH_SHORT).show()
         if (uris.isEmpty()) {
             cb.onReceiveValue(null)
             return@registerForActivityResult
@@ -135,7 +134,6 @@ class MainActivity : AppCompatActivity() {
                 if (failed > 0) {
                     Toast.makeText(this, "Couldn't read $failed file(s) from the picker.", Toast.LENGTH_LONG).show()
                 }
-                Toast.makeText(this, "Passed ${result.size} file(s) to the page", Toast.LENGTH_SHORT).show()
                 cb.onReceiveValue(if (result.isEmpty()) null else result.toTypedArray())
             }
         }.start()
