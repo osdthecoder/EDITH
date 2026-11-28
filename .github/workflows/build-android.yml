@@ -28,7 +28,7 @@ jobs:
           mkdir -p "$W"
           cp index.html manifest.json sw.js privacy.html icon-192.png icon-512.png "$W"/
           cp -r lib "$W"/lib
-          sed -i 's/const VERSION="[^"]*"/const VERSION="1.0.0"/' "$W/index.html"
+          sed -i 's/const VERSION="[^"]*"/const VERSION="1.0.0 (build ${{ github.run_number }})"/' "$W/index.html"
       - name: Build debug APK
         working-directory: android
         run: gradle assembleDebug --no-daemon
