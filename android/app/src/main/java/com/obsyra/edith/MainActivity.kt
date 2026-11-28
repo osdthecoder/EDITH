@@ -1,6 +1,7 @@
 package com.obsyra.edith
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -82,13 +83,40 @@ class MainActivity : AppCompatActivity() {
         return Uri.fromFile(f)
     }
 
+    private fun urisOf(d: Intent?): List<Uri> {
+        val out = ArrayList<Uri>()
+        if (d == null) return out
+        d.clipData?.let { c ->
+            for (i in 0 until c.itemCount) c.getItemAt(i).uri?.let { out.add(it) }
+        }
+        if (out.isEmpty()) d.data?.let { out.add(it) }
+        return out
+    }
+
+    private fun buildPickIntent(params: WebChromeClient.FileChooserParams): Intent {
+        val mimes = params.acceptTypes
+            .flatMap { it.split(",") }
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .mapNotNull { t ->
+                if (t.startsWith(".")) MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.substring(1)) else t
+            }
+            .distinct()
+        return Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            if (mimes.isNotEmpty()) putExtra(Intent.EXTRA_MIME_TYPES, mimes.toTypedArray())
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
+        }
+    }
+
     private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val cb = pending
         pending = null
         if (cb == null) return@registerForActivityResult
-        val uris = WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)
-        Toast.makeText(this, "Picker: code ${r.resultCode}, ${uris?.size ?: 0} file(s)", Toast.LENGTH_SHORT).show()
-        if (uris == null || uris.isEmpty()) {
+        val uris = if (r.resultCode == Activity.RESULT_OK) urisOf(r.data) else emptyList()
+        Toast.makeText(this, "Picker: code ${r.resultCode}, data ${r.data != null}, ${uris.size} file(s)", Toast.LENGTH_SHORT).show()
+        if (uris.isEmpty()) {
             cb.onReceiveValue(null)
             return@registerForActivityResult
         }
@@ -190,7 +218,7 @@ class MainActivity : AppCompatActivity() {
                 pending?.onReceiveValue(null)
                 pending = cb
                 return try {
-                    chooser.launch(params.createIntent()); true
+                    chooser.launch(buildPickIntent(params)); true
                 } catch (e: Exception) {
                     pending = null; false
                 }
