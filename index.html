@@ -115,7 +115,7 @@ h1,h2,.card h3,.brand .n,.logo b{font-family:var(--hf)}
 <script src="lib/jszip.min.js"></script>
 <div class="app"><nav id="nav" aria-label="Main"></nav><main id="main" tabindex="-1"></main></div>
 <script>
-const VERSION="0.9.6";const MAXMB=100;
+const VERSION="0.9.8";const MAXMB=100;
 const SVG='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1C1C25" stroke="#30303B"/><path d="M10 8h5v18h-5z M10 8h15v4.500H10z M10 21.500h15V26H10z" fill="#9B5CFF"/><path d="M15 15.250h10v4.500H15z" fill="#7040CC"/></svg>';
 const PA=["application/pdf"],IA=["image/jpeg","image/png","image/webp","image/bmp","image/gif"];
 const $=s=>document.querySelector(s);
@@ -493,7 +493,32 @@ if(!B.finish(id))throw 0;if(window.toast)toast("gen.exportOk")}catch(e){if(windo
 </script>
 <script>
 function fixType(f){if(f.type&&f.type!=="application/octet-stream")return f;const m={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",bmp:"image/bmp",gif:"image/gif",txt:"text/plain",docx:DOCX}[(f.name.split(".").pop()||"").toLowerCase()];return m?new File([f],f.name,{type:m}):f}
-(function(){let n=0;const show=m=>{if(n++>9)return;const d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="position:fixed;left:10px;right:10px;bottom:90px;z-index:60;background:#2a1216;border:1px solid #FF5555;color:#fff;border-radius:12px;padding:10px 12px;font:12px/1.4 Inter,system-ui,sans-serif";d.textContent="EDITH debug: "+m;d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),15000)};
-addEventListener("error",e=>show(e.message||"script error"));document.addEventListener("change",e=>{const t=e.target;if(t&&t.type==="file"){show("Page got "+t.files.length+" file(s): "+[...t.files].slice(0,2).map(f=>f.name+" ["+(f.type||"no type")+", "+f.size+" B]").join("; "));setTimeout(()=>show("List has "+files.length+" file(s)"+(err?"; message: "+err:"")),500)}},true);addEventListener("unhandledrejection",e=>show((e.reason&&e.reason.message)||String(e.reason)))})();
+
+</script>
+<script>
+function exifOrient(b){if(b[0]!==255||b[1]!==216)return 1;let p=2;
+while(p+10<b.length){if(b[p]!==255)break;const m=b[p+1],len=(b[p+2]<<8)|b[p+3];
+if(m===225&&b[p+4]===69&&b[p+5]===120&&b[p+6]===105&&b[p+7]===102){const t=p+10,le=b[t]===73,r16=o=>le?b[o]|(b[o+1]<<8):(b[o]<<8)|b[o+1],r32=o=>le?(b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24)):((b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3]);
+const ifd=t+r32(t+4),n=r16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;if(r16(e)===274)return r16(e+8)}return 1}
+if(m===218)break;p+=2+len}return 1}
+TOOLS.find(t=>t.id==="img2pdf").run=async(fs,o,x)=>{need();const d=await PDFLib.PDFDocument.create(),A4=o.s==="A4";
+for(let i=0;i<fs.length;i++){if(x.stop())throw new Error("Cancelled.");const f=fs[i];let b=new Uint8Array(await f.arrayBuffer()),im,ori=1;const J=b[0]===255&&b[1]===216,P=b[0]===137&&b[1]===80;
+try{if(J){ori=exifOrient(b);if([2,4,5,7].includes(ori))throw 0;im=await d.embedJpg(b)}else if(P)im=await d.embedPng(b);else throw 0}
+catch(e){const bl=await raster(f,{type:J?"image/jpeg":"image/png",q:92});b=new Uint8Array(await bl.arrayBuffer());ori=1;im=await(J?d.embedJpg(b):d.embedPng(b))}
+const w=im.width,h=im.height,sw=ori===6||ori===8,dw=sw?h:w,dh=sw?w:h;let pw=dw,ph=dh,k=1,ox=0,oy=0;
+if(A4){pw=595;ph=842;k=Math.min(pw/dw,ph/dh);ox=(pw-dw*k)/2;oy=(ph-dh*k)/2}
+const pg=d.addPage([pw,ph]),op=ori===3?{x:ox+dw*k,y:oy+dh*k,rotate:PDFLib.degrees(180)}:ori===6?{x:ox,y:oy+dh*k,rotate:PDFLib.degrees(-90)}:ori===8?{x:ox+dw*k,y:oy,rotate:PDFLib.degrees(90)}:{x:ox,y:oy};
+pg.drawImage(im,{...op,width:w*k,height:h*k});x.step(i+1,fs.length);await new Promise(r=>setTimeout(r,0))}
+return[out(await pdfBlob(d),"images.pdf")]};
+</script>
+<script>
+async function shrinkImg(f){const J=f.type==="image/jpeg"||/\.jpe?g$/i.test(f.name),bm=await createImageBitmap(f),k=Math.min(1,2000/Math.max(bm.width,bm.height)),w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k)),c=cv(w,h),g=c.getContext("2d");
+if(J){g.fillStyle="#fff";g.fillRect(0,0,w,h)}g.drawImage(bm,0,0,w,h);bm.close&&bm.close();const t=J?"image/jpeg":"image/png",bl=await blobOf(c,t,.75);c.width=0;
+return new File([bl],f.name.replace(/\.[^.]+$/,"")+(J?".jpg":".png"),{type:t})}
+(function(){const T=TOOLS.find(t=>t.id==="img2pdf"),run0=T.run;
+T.f.push(F("q","Image quality","sel","Original (fastest)",["Original (fastest)","Smaller file"]));
+T.run=async(fs,o,x)=>{if(o.q!=="Smaller file")return run0(fs,o,x);const sm=[];
+for(let i=0;i<fs.length;i++){if(x.stop())throw new Error("Cancelled.");sm.push(await shrinkImg(fs[i]));x.step((i+1)/2,fs.length);await new Promise(r=>setTimeout(r,0))}
+const r=await run0(sm,o,{stop:x.stop,step:(i,n)=>x.step(n/2+i/2,n)});r.note="Images were reduced to at most 2000 px on the long side at 75% quality to make the PDF smaller.";return r}})();
 </script>
 </body></html>
