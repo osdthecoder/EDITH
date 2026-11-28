@@ -115,7 +115,7 @@ h1,h2,.card h3,.brand .n,.logo b{font-family:var(--hf)}
 <script src="lib/jszip.min.js"></script>
 <div class="app"><nav id="nav" aria-label="Main"></nav><main id="main" tabindex="-1"></main></div>
 <script>
-const VERSION="0.9.5";const MAXMB=100;
+const VERSION="0.9.6";const MAXMB=100;
 const SVG='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1C1C25" stroke="#30303B"/><path d="M10 8h5v18h-5z M10 8h15v4.500H10z M10 21.500h15V26H10z" fill="#9B5CFF"/><path d="M15 15.250h10v4.500H15z" fill="#7040CC"/></svg>';
 const PA=["application/pdf"],IA=["image/jpeg","image/png","image/webp","image/bmp","image/gif"];
 const $=s=>document.querySelector(s);
@@ -493,7 +493,7 @@ if(!B.finish(id))throw 0;if(window.toast)toast("gen.exportOk")}catch(e){if(windo
 </script>
 <script>
 function fixType(f){if(f.type&&f.type!=="application/octet-stream")return f;const m={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",bmp:"image/bmp",gif:"image/gif",txt:"text/plain",docx:DOCX}[(f.name.split(".").pop()||"").toLowerCase()];return m?new File([f],f.name,{type:m}):f}
-(function(){let n=0;const show=m=>{if(n++>3)return;const d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="position:fixed;left:10px;right:10px;bottom:90px;z-index:60;background:#2a1216;border:1px solid #FF5555;color:#fff;border-radius:12px;padding:10px 12px;font:12px/1.4 Inter,system-ui,sans-serif";d.textContent="EDITH debug: "+m;d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),15000)};
-addEventListener("error",e=>show(e.message||"script error"));addEventListener("unhandledrejection",e=>show((e.reason&&e.reason.message)||String(e.reason)))})();
+(function(){let n=0;const show=m=>{if(n++>9)return;const d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="position:fixed;left:10px;right:10px;bottom:90px;z-index:60;background:#2a1216;border:1px solid #FF5555;color:#fff;border-radius:12px;padding:10px 12px;font:12px/1.4 Inter,system-ui,sans-serif";d.textContent="EDITH debug: "+m;d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),15000)};
+addEventListener("error",e=>show(e.message||"script error"));document.addEventListener("change",e=>{const t=e.target;if(t&&t.type==="file"){show("Page got "+t.files.length+" file(s): "+[...t.files].slice(0,2).map(f=>f.name+" ["+(f.type||"no type")+", "+f.size+" B]").join("; "));setTimeout(()=>show("List has "+files.length+" file(s)"+(err?"; message: "+err:"")),500)}},true);addEventListener("unhandledrejection",e=>show((e.reason&&e.reason.message)||String(e.reason)))})();
 </script>
 </body></html>
