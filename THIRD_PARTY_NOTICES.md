@@ -27,3 +27,10 @@ Licence texts are saved in `lib/licenses/` by the asset-fetch workflow.
 | Library | Licence (to be confirmed by the author) | Source |
 |---|---|---|
 | qpdf, compiled to WebAssembly (@neslinesli93/qpdf-wasm) | Check the package and qpdf licence pages | https://github.com/qpdf/qpdf |
+
+## Word to PDF fonts
+
+| Asset | Licence (as understood by the author) | Source |
+|---|---|---|
+| @pdf-lib/fontkit | MIT | https://github.com/Hopding/fontkit |
+| Noto Sans, Noto Sans Devanagari (fonts) | SIL Open Font License 1.1 | https://github.com/notofonts/notofonts.github.io |
