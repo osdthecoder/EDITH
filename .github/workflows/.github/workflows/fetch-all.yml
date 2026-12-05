@@ -78,6 +78,20 @@ jobs:
               print("saved", f)
           open(d + "/qpdf-version.txt", "w").write(v)
           PY
+      - name: Document fonts
+        continue-on-error: true
+        run: |
+          mkdir -p "$APP_DIR/lib/fonts" "$APP_DIR/lib/licenses"
+          curl -fsSL https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js -o "$APP_DIR/lib/fontkit.umd.min.js" || echo "WARN fontkit"
+          N=https://raw.githubusercontent.com/notofonts/notofonts.github.io/main/fonts
+          curl -fsSL "$N/NotoSans/full/ttf/NotoSans-Regular.ttf" -o "$APP_DIR/lib/fonts/notosans-regular.ttf" || echo "WARN noto regular"
+          curl -fsSL "$N/NotoSans/full/ttf/NotoSans-Bold.ttf" -o "$APP_DIR/lib/fonts/notosans-bold.ttf" || echo "WARN noto bold"
+          curl -fsSL "$N/NotoSans/full/ttf/NotoSans-Italic.ttf" -o "$APP_DIR/lib/fonts/notosans-italic.ttf" || echo "WARN noto italic"
+          curl -fsSL "$N/NotoSans/full/ttf/NotoSans-BoldItalic.ttf" -o "$APP_DIR/lib/fonts/notosans-bolditalic.ttf" || echo "WARN noto bolditalic"
+          curl -fsSL "$N/NotoSansDevanagari/full/ttf/NotoSansDevanagari-Regular.ttf" -o "$APP_DIR/lib/fonts/notosansdevanagari-regular.ttf" || echo "WARN devanagari regular"
+          curl -fsSL "$N/NotoSansDevanagari/full/ttf/NotoSansDevanagari-Bold.ttf" -o "$APP_DIR/lib/fonts/notosansdevanagari-bold.ttf" || echo "WARN devanagari bold"
+          curl -fsSL "$N/NotoSans/OFL.txt" -o "$APP_DIR/lib/licenses/notosans-OFL.txt" || echo "WARN noto licence"
+          ls -la "$APP_DIR/lib/fonts"
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
@@ -85,3 +99,4 @@ jobs:
           git add "$APP_DIR/lib"
           git commit -m "Add libraries, fonts, icons and password engine" || echo "Nothing to commit"
           git push
+          
